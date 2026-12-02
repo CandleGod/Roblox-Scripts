@@ -336,12 +336,6 @@ local function createScriptButton(nameText, order, onClick)
 end
 
 -- Add script entries
-createScriptButton("Script - Fallen Lineage", 1, function()
-    -- Put your Fallen Lineage script here
-    -- Example: loadstring(game:HttpGet("your_script_url"))()
-    print("Fallen Lineage script would run here")
-end)
-
 createScriptButton("Script - Infinite Yield", 2, function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
 end)
