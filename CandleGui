@@ -1,0 +1,470 @@
+-- Services
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- Instances
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CandleGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- Palette
+local BG        = Color3.fromRGB(10, 10, 12)
+local SURFACE   = Color3.fromRGB(20, 20, 24)
+local SURFACE_H = Color3.fromRGB(35, 35, 42)
+local STROKE    = Color3.fromRGB(60, 60, 70)
+local ACCENT    = Color3.fromRGB(100, 120, 180)  -- muted slate blue
+local ACCENT_D  = Color3.fromRGB(80, 100, 150)
+local TEXT      = Color3.fromRGB(255, 255, 255)
+local TEXT_DIM  = Color3.fromRGB(180, 180, 190)
+
+-- ===== Toggle button =====
+local Toggle = Instance.new("TextButton")
+local ToggleCorner = Instance.new("UICorner")
+local ToggleStroke = Instance.new("UIStroke")
+
+Toggle.Parent = ScreenGui
+Toggle.BackgroundColor3 = SURFACE
+Toggle.Position = UDim2.new(0, 20, 0, 20)
+Toggle.Size = UDim2.new(0, 120, 0, 38)
+Toggle.Font = Enum.Font.GothamBold
+Toggle.Text = "CANDLE GUI"
+Toggle.TextColor3 = ACCENT
+Toggle.TextSize = 13
+Toggle.AutoButtonColor = false
+ToggleCorner.CornerRadius = UDim.new(0, 10)
+ToggleCorner.Parent = Toggle
+ToggleStroke.Color = ACCENT
+ToggleStroke.Thickness = 1.5
+ToggleStroke.Parent = Toggle
+
+-- Toggle glow
+local ToggleGlow = Instance.new("UIStroke")
+ToggleGlow.Name = "Glow"
+ToggleGlow.Color = ACCENT
+ToggleGlow.Thickness = 2
+ToggleGlow.Transparency = 0.8
+ToggleGlow.Parent = Toggle
+
+-- ===== Main frame =====
+local Frame = Instance.new("Frame")
+local FrameCorner = Instance.new("UICorner")
+local FrameStroke = Instance.new("UIStroke")
+
+Frame.Parent = ScreenGui
+Frame.BackgroundColor3 = BG
+Frame.Position = UDim2.new(0.7, 0, 0.6, 0)
+Frame.Size = UDim2.new(0, 320, 0, 400)  -- expanded size
+Frame.Visible = false
+Frame.ClipsDescendants = true
+FrameCorner.CornerRadius = UDim.new(0, 12)
+FrameCorner.Parent = Frame
+FrameStroke.Color = ACCENT
+FrameStroke.Thickness = 1.5
+FrameStroke.Parent = Frame
+
+-- Frame glow
+local FrameGlow = Instance.new("UIStroke")
+FrameGlow.Name = "Glow"
+FrameGlow.Color = ACCENT
+FrameGlow.Thickness = 2
+FrameGlow.Transparency = 0.85
+FrameGlow.Parent = Frame
+
+-- Collapsed / expanded heights
+local EXPANDED_HEIGHT  = 400
+local COLLAPSED_HEIGHT = 48   -- just the title bar
+local isExpanded = true
+
+-- Title bar
+local TitleBar = Instance.new("Frame")
+TitleBar.Parent = Frame
+TitleBar.BackgroundTransparency = 1
+TitleBar.Position = UDim2.new(0, 0, 0, 0)
+TitleBar.Size = UDim2.new(1, 0, 0, 40)
+
+local TextLabel = Instance.new("TextLabel")
+TextLabel.Parent = TitleBar
+TextLabel.BackgroundTransparency = 1
+TextLabel.Position = UDim2.new(0, 14, 0, 10)
+TextLabel.Size = UDim2.new(1, -110, 0, 20)
+TextLabel.Font = Enum.Font.GothamBold
+TextLabel.Text = "Candle GUI"
+TextLabel.TextColor3 = TEXT
+TextLabel.TextSize = 16
+TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+TextLabel.Active = true
+
+-- Expand / contract button
+local Expand = Instance.new("TextButton")
+local ExpandCorner = Instance.new("UICorner")
+Expand.Parent = TitleBar
+Expand.BackgroundColor3 = SURFACE
+Expand.Position = UDim2.new(1, -62, 0, 9)
+Expand.Size = UDim2.new(0, 22, 0, 22)
+Expand.Font = Enum.Font.GothamBold
+Expand.Text = "-"
+Expand.TextColor3 = TEXT
+Expand.TextSize = 15
+Expand.AutoButtonColor = false
+ExpandCorner.CornerRadius = UDim.new(0, 8)
+ExpandCorner.Parent = Expand
+ExpandStroke = Instance.new("UIStroke")
+ExpandStroke.Color = ACCENT
+ExpandStroke.Thickness = 1.5
+ExpandStroke.Parent = Expand
+
+-- Close button
+local Close = Instance.new("TextButton")
+local CloseCorner = Instance.new("UICorner")
+local CloseStroke = Instance.new("UIStroke")
+
+Close.Parent = TitleBar
+Close.BackgroundColor3 = SURFACE
+Close.Position = UDim2.new(1, -34, 0, 9)
+Close.Size = UDim2.new(0, 22, 0, 22)
+Close.Font = Enum.Font.GothamBold
+Close.Text = "X"
+Close.TextColor3 = Color3.fromRGB(255, 80, 80)
+Close.TextSize = 13
+Close.AutoButtonColor = false
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = Close
+CloseStroke.Color = Color3.fromRGB(255, 80, 80)
+CloseStroke.Thickness = 1.5
+CloseStroke.Parent = Close
+
+-- Divider under title
+local Divider = Instance.new("Frame")
+Divider.Parent = Frame
+Divider.BackgroundColor3 = ACCENT
+Divider.BorderSizePixel = 0
+Divider.Position = UDim2.new(0, 10, 0, 40)
+Divider.Size = UDim2.new(1, -20, 0, 1)
+Divider.BackgroundTransparency = 0.3
+
+-- ===== Scrolling area =====
+local Scroll = Instance.new("ScrollingFrame")
+local ScrollLayout = Instance.new("UIListLayout")
+local ScrollPadding = Instance.new("UIPadding")
+
+Scroll.Parent = Frame
+Scroll.BackgroundTransparency = 1
+Scroll.Position = UDim2.new(0, 10, 0, 50)
+Scroll.Size = UDim2.new(1, -26, 1, -100)  -- narrower for slider
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+Scroll.ScrollBarThickness = 0  -- hide default, use custom slider
+Scroll.BorderSizePixel = 0
+Scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+
+-- Custom scrollbar track
+local SliderTrack = Instance.new("Frame")
+SliderTrack.Parent = Frame
+SliderTrack.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+SliderTrack.Position = UDim2.new(1, -14, 0, 50)
+SliderTrack.Size = UDim2.new(0, 6, 1, -114)
+SliderTrack.BorderSizePixel = 0
+SliderTrack.ZIndex = 5
+
+local SliderTrackCorner = Instance.new("UICorner")
+SliderTrackCorner.CornerRadius = UDim.new(1, 0)
+SliderTrackCorner.Parent = SliderTrack
+
+-- Custom scrollbar thumb (slider)
+local SliderThumb = Instance.new("Frame")
+SliderThumb.Name = "SliderThumb"
+SliderThumb.Parent = SliderTrack
+SliderThumb.BackgroundColor3 = ACCENT
+SliderThumb.Position = UDim2.new(0, 0, 0, 0)
+SliderThumb.Size = UDim2.new(1, 0, 0, 0)  -- height set dynamically
+SliderThumb.BorderSizePixel = 0
+SliderThumb.ZIndex = 6
+
+local SliderThumbCorner = Instance.new("UICorner")
+SliderThumbCorner.CornerRadius = UDim.new(1, 0)
+SliderThumbCorner.Parent = SliderThumb
+
+-- Slider thumb glow
+local SliderGlow = Instance.new("UIStroke")
+SliderGlow.Color = ACCENT
+SliderGlow.Thickness = 1
+SliderGlow.Transparency = 0.6
+SliderGlow.Parent = SliderThumb
+
+-- Flexbox-style spacing
+ScrollLayout.Parent = Scroll
+ScrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ScrollLayout.Padding = UDim.new(0, 12)          -- gap between items
+ScrollLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+ScrollPadding.Parent = Scroll
+ScrollPadding.PaddingLeft = UDim.new(0, 4)
+ScrollPadding.PaddingRight = UDim.new(0, 4)
+ScrollPadding.PaddingTop = UDim.new(0, 4)
+ScrollPadding.PaddingBottom = UDim.new(0, 4)
+
+-- ===== Custom slider functionality =====
+local SliderDragging = false
+local SliderStartY = 0
+local SliderStartScroll = 0
+
+local function updateSliderThumb()
+    local canvasSize = Scroll.AbsoluteCanvasSize.Y
+    local viewSize = Scroll.AbsoluteSize.Y
+    if canvasSize <= viewSize then
+        SliderThumb.Size = UDim2.new(1, 0, 1, 0)
+        SliderThumb.Position = UDim2.new(0, 0, 0, 0)
+        return
+    end
+    local thumbHeight = viewSize / canvasSize
+    local scrollPos = Scroll.CanvasPosition.Y
+    local maxScroll = canvasSize - viewSize
+    local thumbY = (maxScroll > 0) and (scrollPos / maxScroll) or 0
+    SliderThumb.Size = UDim2.new(1, 0, thumbHeight, 0)
+    SliderThumb.Position = UDim2.new(0, 0, thumbY, 0)
+end
+
+Scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(updateSliderThumb)
+Scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(updateSliderThumb)
+Scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSliderThumb)
+
+SliderThumb.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        SliderDragging = true
+        SliderStartY = input.Position.Y
+        SliderStartScroll = Scroll.CanvasPosition.Y
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                SliderDragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if SliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local canvasSize = Scroll.AbsoluteCanvasSize.Y
+        local viewSize = Scroll.AbsoluteSize.Y
+        local maxScroll = math.max(0, canvasSize - viewSize)
+        if maxScroll > 0 then
+            local trackHeight = SliderTrack.AbsoluteSize.Y
+            local delta = input.Position.Y - SliderStartY
+            local fraction = delta / trackHeight
+            Scroll.CanvasPosition = Vector2.new(0, SliderStartScroll + fraction * maxScroll)
+        end
+    end
+end)
+
+-- Update slider when content changes
+ScrollLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateSliderThumb)
+updateSliderThumb()
+
+-- Helper: create a script entry button
+local function createScriptButton(nameText, order, onClick)
+    local btn = Instance.new("TextButton")
+    local btnCorner = Instance.new("UICorner")
+    local btnStroke = Instance.new("UIStroke")
+
+    btn.Parent = Scroll
+    btn.BackgroundColor3 = SURFACE
+    btn.Size = UDim2.new(1, -12, 0, 44)
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = "  " .. nameText
+    btn.TextColor3 = TEXT
+    btn.TextSize = 13
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.AutoButtonColor = false
+    btn.LayoutOrder = order
+    btnCorner.CornerRadius = UDim.new(0, 10)
+    btnCorner.Parent = btn
+    btnStroke.Color = ACCENT
+    btnStroke.Thickness = 1.5
+    btnStroke.Parent = btn
+
+    -- Button glow
+    local btnGlow = Instance.new("UIStroke")
+    btnGlow.Color = ACCENT
+    btnGlow.Thickness = 2
+    btnGlow.Transparency = 0.9
+    btnGlow.Parent = btn
+
+    -- Right chevron (flexbox indicator)
+    local chevron = Instance.new("TextLabel")
+    chevron.Parent = btn
+    chevron.BackgroundTransparency = 1
+    chevron.Position = UDim2.new(1, -26, 0.5, -10)
+    chevron.Size = UDim2.new(0, 18, 0, 18)
+    chevron.Font = Enum.Font.GothamBold
+    chevron.Text = "›"
+    chevron.TextColor3 = ACCENT
+    chevron.TextSize = 16
+
+    -- Hover effect
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {
+            BackgroundColor3 = SURFACE_H,
+            Size = UDim2.new(1, -4, 0, 46),
+        }):Play()
+        btnStroke.Color = ACCENT_D
+        btnGlow.Transparency = 0.4
+        chevron.TextColor3 = ACCENT_D
+    end)
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {
+            BackgroundColor3 = SURFACE,
+            Size = UDim2.new(1, -12, 0, 44),
+        }):Play()
+        btnStroke.Color = ACCENT
+        btnGlow.Transparency = 0.8
+        chevron.TextColor3 = ACCENT
+    end)
+
+    -- Single, correct click connection
+    btn.MouseButton1Click:Connect(function()
+        print("Script clicked:", nameText)
+        if onClick then
+            local ok, err = pcall(onClick)
+            if not ok then
+                warn("Script error for", nameText, ":", err)
+            end
+        end
+    end)
+
+    return btn
+end
+
+-- Add script entries
+createScriptButton("Script - Fallen Lineage", 1, function()
+    -- Put your Fallen Lineage script here
+    -- Example: loadstring(game:HttpGet("your_script_url"))()
+    print("Fallen Lineage script would run here")
+end)
+
+createScriptButton("Script - Infinite Yield", 2, function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+end)
+
+createScriptButton("Script - Simple Spy", 3, function()
+    loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/78n/SimpleSpy/main/SimpleSpyBeta.lua"))()
+end)
+
+-- Add more here if needed; the scroll area handles overflow automatically
+
+-- ===== Destroy GUI button (fixed at bottom of frame) =====
+local DestroyBtn = Instance.new("TextButton")
+local DestroyCorner = Instance.new("UICorner")
+local DestroyStroke = Instance.new("UIStroke")
+
+DestroyBtn.Parent = Frame
+DestroyBtn.BackgroundColor3 = Color3.fromRGB(30, 15, 15)
+DestroyBtn.Position = UDim2.new(0, 10, 1, -44)
+DestroyBtn.Size = UDim2.new(1, -20, 0, 34)
+DestroyBtn.Font = Enum.Font.GothamBold
+DestroyBtn.Text = "REMOVE GUI"
+DestroyBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
+DestroyBtn.TextSize = 12
+DestroyBtn.AutoButtonColor = false
+DestroyBtn.ZIndex = 2
+DestroyCorner.CornerRadius = UDim.new(0, 10)
+DestroyCorner.Parent = DestroyBtn
+DestroyStroke.Color = Color3.fromRGB(255, 80, 80)
+DestroyStroke.Thickness = 1.5
+DestroyStroke.Parent = DestroyBtn
+
+DestroyBtn.MouseEnter:Connect(function()
+    TweenService:Create(DestroyBtn, TweenInfo.new(0.2), {
+        BackgroundColor3 = Color3.fromRGB(45, 20, 20),
+    }):Play()
+    DestroyStroke.Color = Color3.fromRGB(255, 120, 120)
+end)
+DestroyBtn.MouseLeave:Connect(function()
+    TweenService:Create(DestroyBtn, TweenInfo.new(0.2), {
+        BackgroundColor3 = Color3.fromRGB(30, 15, 15),
+    }):Play()
+    DestroyStroke.Color = Color3.fromRGB(255, 80, 80)
+end)
+
+DestroyBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()  -- completely removes the GUI from the game
+end)
+
+-- Shrink the scroll area so it doesn't overlap the destroy button
+Scroll.Size = UDim2.new(1, -26, 1, -100)
+
+-- ===== Expand / contract =====
+local function setExpanded(expanded)
+    isExpanded = expanded
+    Expand.Text = expanded and "-" or "+"
+
+    -- Tween the frame height
+    TweenService:Create(Frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 320, 0, expanded and EXPANDED_HEIGHT or COLLAPSED_HEIGHT),
+    }):Play()
+
+    -- Fade the content area
+    if expanded then
+        Scroll.Visible = true
+        Divider.Visible = true
+        DestroyBtn.Visible = true
+    else
+        -- hide after the tween so it doesn't pop
+        task.delay(0.2, function()
+            if not isExpanded then
+                Scroll.Visible = false
+                Divider.Visible = false
+                DestroyBtn.Visible = false
+            end
+        end)
+    end
+end
+
+Expand.MouseButton1Click:Connect(function()
+    setExpanded(not isExpanded)
+end)
+
+-- ===== Toggle open / close =====
+Toggle.MouseButton1Click:Connect(function()
+    Frame.Visible = true
+    Toggle.Visible = false
+    setExpanded(true) -- always start expanded when reopened
+end)
+
+Close.MouseButton1Click:Connect(function()
+    Frame.Visible = false
+    Toggle.Visible = true
+end)
+
+-- ===== Dragging (title bar only) =====
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        Frame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
